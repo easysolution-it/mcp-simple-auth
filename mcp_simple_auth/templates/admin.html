@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Auth · Administration</title>
+<style nonce="{{ nonce }}">
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#182a40;font:16px/1.5 system-ui,sans-serif}
+header{background:#122840;color:white;padding:1rem 5%;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header strong{margin-right:auto;letter-spacing:.04em}main{width:min(1100px,92%);margin:2rem auto}
+section,article,.notice{background:white;border:1px solid #d5dfe6;border-radius:12px;padding:1.35rem;margin:1rem 0}
+article{max-width:430px;margin:6vh auto}h1,h2,p{margin:0 0 .7rem}h2{font-size:1.15rem}
+label{display:block;font-weight:550;margin:.65rem 0}input,select,textarea,button{font:inherit;border:1px solid #96a9b8;padding:.6rem;border-radius:6px}
+input:not([type=checkbox]),textarea,select{display:block;width:100%;margin-top:.25rem;background:white;color:inherit}
+button{color:white;background:#06675f;border:0;cursor:pointer;padding:.6rem 1rem}article button{width:100%;margin-top:1rem}
+button:hover{background:#104c52}button.danger{background:#a23531}summary{cursor:pointer;padding:.75rem 0;font-weight:600}
+details{border-top:1px solid #e1e7eb}details form{max-width:580px;padding-bottom:1rem}
+nav,.grid{display:flex;flex-wrap:wrap;gap:.55rem}nav a{color:#064f55;background:#e1eeef;padding:.4rem .8rem;border-radius:5px;text-decoration:none}
+.grid div{flex:1 1 200px}small{display:block;color:#546576}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto}
+.notice{border-left:5px solid #06746c}.error{border-color:#b63635;color:#852521}img{display:block;max-width:100%;margin:auto}
+.scroll{overflow:auto;max-height:30rem}table{border-collapse:collapse;font-size:.88rem;text-align:left}th,td{padding:.6rem;white-space:nowrap;border-bottom:1px solid #e1e7eb}th{position:sticky;top:0;background:#e1eeef}
+.layout{display:grid;grid-template-columns:14rem minmax(0,1fr);min-height:90vh}
+aside{background:white;border-right:1px solid #d5dfe6;padding:1.5rem 1rem}
+nav{position:sticky;top:1rem;flex-direction:column;gap:.2rem}
+nav a{background:white;color:#334a61;font-weight:550;padding:.65rem .85rem}
+nav a:hover{background:#e8f4f3}nav a[aria-current]{background:#06675f;color:white}
+.layout main{min-width:0}.grid div{background:#f4f7fa;padding:.8rem;border-radius:.5rem}
+section{min-width:0}summary{color:#155a63}details form{max-width:none}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.3rem 1rem}
+input,select,textarea{min-width:0}label{min-width:0}.wide{grid-column:1/-1}
+.inline{display:inline-flex;align-items:center;gap:.4rem;margin:.15rem}
+.inline button{font-size:.84rem;padding:.35rem .65rem}.inline label{margin:0}
+table{width:100%}td{max-width:28rem;white-space:normal;overflow-wrap:anywhere}
+tr:hover{background:#f1faf9}td:last-child{min-width:9rem}
+details details{border:0}details details summary{font-size:.85rem;padding:.2rem 0}
+@media(max-width:720px){.layout{display:block}aside{padding:.5rem}nav{flex-direction:row}nav a{font-size:.9rem;padding:.4rem}section{padding:.9rem}main{margin:1rem auto}}
+</style></head>
+<body>
+{% macro start(op) -%}
+<input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="{{ op }}">
+{%- endmacro %}
+<header><strong>MCP Auth &nbsp; / &nbsp; Administration</strong>
+{% if username %}<span>{{ username }}</span><form method="post">{{ start("logout") }}<button>Sign out</button></form>{% endif %}</header>
+{% set section = section|default("Dashboard") %}
+{% if session.stage == "active" %}
+<div class="layout"><aside><nav aria-label="Administration">
+{% for name in ["Dashboard"] + sections.keys()|list + ["Modules", "Configuration"] %}
+{% if name not in sections or sections[name]|select("in", actions)|list %}
+<a href="?section={{ name }}" {% if name == section %}aria-current="page"{% endif %}>{{ name }}</a>
+{% endif %}{% endfor %}
+</nav></aside>
+{% endif %}
+<main>
+{% if message or error %}<div role="status" class="notice {{ 'error' if error }}">{{ error or message }}</div>{% endif %}
+{% if session.stage == "login" %}
+<article><h1>Sign in</h1><p>Use your administrator account.</p>
+<form method="post">{{ start("login") }}
+{% if providers|length > 1 %}<label>Provider<select name="provider">{% for name in providers %}<option>{{ name }}</option>{% endfor %}</select></label>{% endif %}
+<label>Username<input name="username" autocomplete="username" required autofocus></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+<button>Continue</button></form></article>
+{% elif session.stage == "otp" %}
+<article><h1>Verify your account</h1>
+{% if image %}<p>Scan this QR code with your authenticator.</p><img width="288" alt="Authenticator setup QR code" src="data:image/svg+xml;base64,{{ image }}">{% endif %}
+<form method="post">{{ start("otp") }}
+<label>Six-digit code<input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" required autofocus></label><button>Verify</button></form></article>
+{% else %}
+<small>Administration / {{ section }}</small><h1>{{ section }}</h1>
+{% if section in ["Dashboard","Configuration"] %}
+<section><h2>Service overview</h2><div class="grid">{% for key,value in info.items() %}<div><small>{{ key }}</small>{{ value }}</div>{% endfor %}</div></section>
+{% endif %}
+{% if section in ["Dashboard","Modules"] %}
+<section><h2>MCP modules</h2>{% for name, permissions in modules.items() %}<strong>{{ name }}</strong>
+{% for feature, permission in permissions.items() %}<div>{{ feature }} · <code>{{ permission }}</code></div>{% endfor %}
+{% else %}No module information supplied.{% endfor %}</section>
+{% endif %}
+{% if section in sections %}{% include "workspace.html" %}{% endif %}
+{% endif %}
+</main>{% if session.stage == "active" %}</div>{% endif %}</body></html>

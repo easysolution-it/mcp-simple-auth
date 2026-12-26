@@ -1,0 +1,13 @@
+.env
+.env.bak*
+.env.tmp-*
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+/auth.db
+/auth.db-*

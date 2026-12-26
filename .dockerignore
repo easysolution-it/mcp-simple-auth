@@ -1,0 +1,12 @@
+# Allow only the files needed to build the Python package.
+*
+!Dockerfile
+!pyproject.toml
+!README.md
+!LICENSE
+!mcp_simple_auth/
+!mcp_simple_auth/*.py
+!mcp_simple_auth/templates/
+!mcp_simple_auth/templates/*.html
+!mcp_simple_auth/modules/
+!mcp_simple_auth/modules/*.py

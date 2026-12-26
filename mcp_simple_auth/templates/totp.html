@@ -1,0 +1,14 @@
+<!doctype html><title>Two-factor authentication</title>
+{% if image %}
+<h2>Set up your authenticator</h2>
+<p>Scan this QR code with your authenticator app, then enter its six-digit code.</p>
+<img width="288" height="288" alt="Authenticator setup QR code" src="data:image/svg+xml;base64,{{ image }}">
+{% else %}
+<h2>Enter your authenticator code</h2>
+{% endif %}
+<form method="post" action="{{ action }}">
+  <input type="hidden" name="state" value="{{ state }}">
+  <label>Six-digit code <input name="otp" inputmode="numeric" pattern="[0-9]{6}"
+    autocomplete="one-time-code" required autofocus></label>
+  <button type="submit">Verify</button>
+</form>
