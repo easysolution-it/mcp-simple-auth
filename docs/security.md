@@ -1,6 +1,6 @@
 # Security and audit
 
-[Documentation index](../README.md#documentation) · MCP Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
 
 ## Authentication limits
 
@@ -138,7 +138,7 @@ Keep one single-line assignment for this variable. No key is printed.
 For a nonempty key the utility checks the format, not whether the key
 decrypts your database. Press Enter to keep it. Only typing `yes` confirms
 replacement. The utility first saves a private, mode-600 copy of the complete
-old .env in `~/.mcp-auth-backups/` outside the repository. Treat that copy
+old .env in `~/.mcp-simple-auth-backups/` outside the repository. Treat that copy
 as sensitive. Keep the existing key for ordinary upgrades.
 
 **Replacing the key makes the previous TOTP secret unreadable with the new
@@ -148,9 +148,9 @@ recreation. Skip the reset if TOTP is disabled.
 
 ```bash
 docker compose up -d --force-recreate
-docker compose exec mcp-auth mcp-auth-totp status
+docker compose exec mcp-simple-auth mcp-simple-auth-totp status
 # Only for enabled or pending accounts after replacement:
-docker compose exec mcp-auth mcp-auth-totp reset
+docker compose exec mcp-simple-auth mcp-simple-auth-totp reset
 ```
 
 The administrative reset revokes existing grants. Start a new OAuth login,
@@ -160,7 +160,7 @@ opens SQLite, revokes grants or changes enrollment state.
 ### Choose the authenticator label
 
 Set `TOTP_ISSUER="Example Service"` in the local `.env` before starting the
-container, or omit it to use `MCP Auth`. The value must not be empty or
+container, or omit it to use `MCP Simple Auth`. The value must not be empty or
 whitespace-only and cannot contain a colon or control characters. Use plain
 text. PyOTP encodes the issuer in both the QR label and the URI query.
 The account label uses the current verified identity's username (`AUTH_USERNAME` for single authentication). This setting has no effect on
@@ -179,8 +179,8 @@ enrollment and reset QR codes use the updated label.
 On the trusted Docker host, check the status and require enrollment:
 
 ```bash
-docker compose exec mcp-auth mcp-auth-totp status
-docker compose exec mcp-auth mcp-auth-totp enable
+docker compose exec mcp-simple-auth mcp-simple-auth-totp status
+docker compose exec mcp-simple-auth mcp-simple-auth-totp enable
 ```
 
 Enable only works from disabled. It immediately changes the status to
@@ -210,8 +210,8 @@ does not prompt for TOTP.
 Use the host CLI for single or the local administration API for external identities. There are no recovery codes.
 
 ```bash
-docker compose exec mcp-auth mcp-auth-totp reset
-docker compose exec mcp-auth mcp-auth-totp disable
+docker compose exec mcp-simple-auth mcp-simple-auth-totp reset
+docker compose exec mcp-simple-auth mcp-simple-auth-totp disable
 ```
 
 Reset immediately discards the previous secret and returns enabled or

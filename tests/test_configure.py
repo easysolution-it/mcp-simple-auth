@@ -24,7 +24,7 @@ class ConfigurationTests(unittest.TestCase):
         self.root.mkdir()
         shutil.copyfile(Path(__file__).resolve().parents[1] / "configure.py", self.root / "configure.py")
         self.env = self.root / ".env"
-        self.backups = home / ".mcp-auth-backups"
+        self.backups = home / ".mcp-simple-auth-backups"
 
     def invoke(self, answer=b""):
         return subprocess.run(
@@ -64,7 +64,7 @@ class ConfigurationTests(unittest.TestCase):
         new = self.env.read_bytes()[len(NAME):].strip()
         self.check_key(new)
         self.assertTrue(old != new and old not in output and new not in output)
-        self.assertTrue(b"mcp-auth-totp reset" in output)
+        self.assertTrue(b"mcp-simple-auth-totp reset" in output)
 
     def test_T03_integrity(self):
         prefix = b"# comment\r\nOTHER='keep # this'\r\nexport AUTH_TOTP_ENCRYPTION_KEY = \""

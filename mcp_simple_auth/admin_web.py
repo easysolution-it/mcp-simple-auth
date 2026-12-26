@@ -328,7 +328,7 @@ class Console:
                 return self.issue(status=code, error="Verification failed. Sign in again.")
         settings = self.service.settings
         view = dict(actions=actions, username=identity.username, modules=self.modules,
-                    info={"Version": version("mcp-auth"), "Authentication": ", ".join(self.service.providers.configured),
+                    info={"Version": version("mcp-simple-auth"), "Authentication": ", ".join(self.service.providers.configured),
                           "Authorization": self.policy.name, "Mode": "granular" if self.policy.granular else "single",
                           "Session seconds": self.config.session_seconds, "Audit": settings.audit_enabled,
                           "IP logging": settings.audit_log_ip, "Retention days": settings.audit_retention_days})

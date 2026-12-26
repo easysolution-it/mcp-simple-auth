@@ -1,6 +1,6 @@
 # Getting started
 
-[Documentation index](../README.md#documentation) · MCP Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
 
 ## Install the library
 
@@ -9,9 +9,9 @@ Use Python 3.11 or later in a virtual environment. Choose one installation metho
 ```bash
 pip install .                                      # local checkout
 pip install -e .                                   # editable checkout
-pip install "mcp-auth @ git+https://github.com/boboao81/mcp-simple-auth.git@main"
+pip install "mcp-simple-auth @ git+https://github.com/boboao81/mcp-simple-auth.git@main"
 # Private repository, with an authorized GitHub SSH key:
-pip install "mcp-auth @ git+ssh://git@github.com/boboao81/mcp-simple-auth.git@main"
+pip install "mcp-simple-auth @ git+ssh://git@github.com/boboao81/mcp-simple-auth.git@main"
 ```
 
 For private HTTPS access use a Git credential helper. Keep credentials out
@@ -20,7 +20,7 @@ replace the branch with its full commit ID. For example, in a POSIX shell:
 
 ```bash
 revision=$(git rev-parse HEAD)
-python -m pip install "mcp-auth @ git+ssh://git@github.com/boboao81/mcp-simple-auth.git@${revision}"
+python -m pip install "mcp-simple-auth @ git+ssh://git@github.com/boboao81/mcp-simple-auth.git@${revision}"
 ```
 
 ## Public Python API

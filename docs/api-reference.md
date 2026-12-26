@@ -1,6 +1,6 @@
 # Public API reference
 
-[Documentation index](../README.md#documentation) · MCP Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
 
 The supported import path is `mcp_simple_auth.api`. Importing implementation modules is not required for normal application or plugin integration. See the [versioning policy](../README.md#versioning). The API surface is still in 0.x development.
 

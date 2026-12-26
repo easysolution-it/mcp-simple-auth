@@ -1,8 +1,10 @@
 # Changelog
 
-Development milestones for MCP Auth, most recent first, in original development order. This shared repository begins with the 0.9.1 snapshot; the earlier milestones are historical notes, not commits in this repository. Historical version numbers are preserved, including those that do not sort chronologically under Semantic Versioning. These entries describe development milestones, not necessarily Git tags or published releases. See [Validation](docs/validation.md) for the corresponding recorded checks and their limitations.
+Development milestones for MCP Simple Auth, most recent first, in chronological development order. Historical version numbers are preserved, including those that do not sort chronologically under Semantic Versioning. These entries describe development milestones, not necessarily Git tags or published releases. See [Validation](docs/validation.md) for the corresponding recorded checks and their limitations.
 
 ## 0.9.1
+
+- Unified project, Python distribution, CLI and Docker naming under MCP Simple Auth.
 
 - Section navigation, contextual tables and guided permission rules in the admin console.
 

@@ -37,7 +37,7 @@ def passwords():
 
 
 def templates(path):
-    files = {str(f) for f in distribution("mcp-auth").files}
+    files = {str(f) for f in distribution("mcp-simple-auth").files}
     for page in ("login", "totp"):
         assert f"mcp_simple_auth/templates/{page}.html" in files
     unsafe = '"><script>alert(1)</script>'

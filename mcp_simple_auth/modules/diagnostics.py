@@ -176,7 +176,7 @@ def _register(server: MCPServer, provider: SimpleOAuthProvider, active: tuple[st
         authenticated(ctx)
         request = get_request_context()
         visible = [name for name in active if await request.has_permission(name + ".access", module=name)]
-        return ServerInfo(modules=visible, app_version=version("mcp-auth"), python_version=platform.python_version(),
+        return ServerInfo(modules=visible, app_version=version("mcp-simple-auth"), python_version=platform.python_version(),
                           mcp_sdk_version=version("mcp"), uptime_seconds=process_uptime())
 
     @server.tool(annotations=annotations)

@@ -1,10 +1,12 @@
-# MCP Auth
+# MCP Simple Auth
 
-**Version 0.9.1 — Development snapshot**
-
-This repository provides a shareable snapshot of MCP Auth for authorized collaborators. The Python distribution remains `mcp-auth`, the import package is `mcp_simple_auth`, and the existing command names are unchanged.
+**Version 0.9.1**
 
 A Python library for adding OAuth authentication and authorization to Model Context Protocol (MCP) servers using Streamable HTTP. It supports a built-in single account, trusted external identity providers, optional TOTP, and either a single-account policy or granular authorization. The included demo uses one ASGI worker, one HTTP port and persistent SQLite storage.
+
+The `mcp-simple-auth` distribution provides the `mcp_simple_auth` package.
+Run the demo with `mcp-simple-auth` and manage TOTP locally with
+`mcp-simple-auth-totp`.
 
 ## Architecture
 
@@ -27,9 +29,9 @@ Use Python 3.11 or later in a virtual environment. Choose one installation metho
 ```bash
 pip install .                                      # local checkout
 pip install -e .                                   # editable checkout
-pip install "mcp-auth @ git+https://github.com/boboao81/mcp-simple-auth.git@main"
+pip install "mcp-simple-auth @ git+https://github.com/boboao81/mcp-simple-auth.git@main"
 # Private repository, with an authorized GitHub SSH key:
-pip install "mcp-auth @ git+ssh://git@github.com/boboao81/mcp-simple-auth.git@main"
+pip install "mcp-simple-auth @ git+ssh://git@github.com/boboao81/mcp-simple-auth.git@main"
 ```
 
 For private HTTPS access use a Git credential helper. Keep credentials out of installation URLs. See [Getting started](docs/getting-started.md) for installing a pinned commit.

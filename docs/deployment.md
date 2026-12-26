@@ -1,6 +1,6 @@
 # Deployment and configuration
 
-[Documentation index](../README.md#documentation) · MCP Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
 
 ## Server identity and transport
 
@@ -69,13 +69,23 @@ peer is the proxy. The library does not use forwarded addresses for access contr
 
 ## Docker demo (Linux)
 
-Requires Docker and Docker Compose v2.
+Requires Docker and Docker Compose v2. The service and container are named
+`mcp-simple-auth`. The image is `mcp-simple-auth:0.9.1`.
+
+When upgrading an existing deployment, keep its Compose project name.
+If the directory changes, set `COMPOSE_PROJECT_NAME` to the previous project
+name before running Compose. Compare the volume mounted at `/data` with
+the resolved `volumes.auth-data.name` in the Compose configuration.
+Keep configuration output private. Stop the previous service
+before starting the renamed service. Never start two writers against the
+same database. Remove only the obsolete container after verifying the new
+service. Keep the existing volume and configuration.
 
 ```bash
 cp -n .env.example .env
 chmod 600 .env
 docker compose build
-docker run --rm -it mcp-auth:0.9.1 python -m mcp_simple_auth.passwords
+docker run --rm -it mcp-simple-auth:0.9.1 python -m mcp_simple_auth.passwords
 ```
 
 Set `AUTH_USERNAME` and `AUTH_PASSWORD_HASH` in `.env` using the generated hash.
@@ -126,7 +136,7 @@ By default it is reachable on the Docker host's loopback interface.
 | AUTH_USERNAME | Built-in login username | required when single is selected |
 | AUTH_PROVIDER_TIMEOUT | Seconds per authentication provider operation | 3 |
 | AUTH_PASSWORD_HASH | Built-in password hash | required when single is selected |
-| TOTP_ISSUER | Service name in the authenticator QR | MCP Auth |
+| TOTP_ISSUER | Service name in the authenticator QR | MCP Simple Auth |
 | AUTH_TOTP_ENCRYPTION_KEY | Local Fernet key for optional TOTP | empty |
 | AUTH_DB_PATH | SQLite location | auth.db (native); /data/auth.db (fixed by Compose) |
 | AUTH_LOGIN_MAX_ATTEMPTS | Global primary login failure limit | 5 |
@@ -222,6 +232,6 @@ chmod 600 .env
 python -m mcp_simple_auth.passwords
 ```
 
-Configure the credentials and run `mcp-auth` (or `python -m mcp_simple_auth`).
+Configure the credentials and run `mcp-simple-auth` (or `python -m mcp_simple_auth`).
 
 For TOTP setup, token storage and audit configuration, see [Security](security.md). For standalone or integrated administration, see [Web console](web-console.md).

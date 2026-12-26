@@ -4,7 +4,7 @@ from ipaddress import IPv4Network, IPv6Network, collapse_addresses, ip_address, 
 from typing import NamedTuple
 
 Network = IPv4Network | IPv6Network
-SCOPE_KEY = "mcp_auth.audit_ip"
+SCOPE_KEY = "mcp_simple_auth.audit_ip"
 
 
 class AddressInfo(NamedTuple):

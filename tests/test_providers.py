@@ -117,7 +117,7 @@ def exercise(path):
         info = diagnostic(c, headers, "get_server_info")
         uptime = info.pop("uptime_seconds")
         assert type(uptime) is int and uptime >= 0
-        assert info == dict(modules=["demo", "diagnostics"], app_version=installed_version("mcp-auth"), python_version=platform.python_version(), mcp_sdk_version="2.4.1")
+        assert info == dict(modules=["demo", "diagnostics"], app_version=installed_version("mcp-simple-auth"), python_version=platform.python_version(), mcp_sdk_version="2.4.1")
         assert diagnostic(c, headers, "get_token_info")["totp_enabled"] is True
         assert db.execute("PRAGMA data_version").fetchone() == version
     with app(False) as c:

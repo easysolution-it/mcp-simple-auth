@@ -1,6 +1,6 @@
 # MCP modules
 
-[Documentation index](../README.md#documentation) · MCP Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
 
 ## MCP modules
 
@@ -33,7 +33,7 @@ app = create_app(config, "http://localhost:8890",
                  modules=[DemoModule(), DiagnosticsModule(), custom])
 ```
 
-A separate Python distribution can depend on `mcp-auth` and export its own
+A separate Python distribution can depend on `mcp-simple-auth` and export its own
 module classes. Install the distribution into the application environment,
 import the trusted class and pass an instance. Modules execute in process.
 Registration follows list order, then `register_tools`, then `configure_mcp`.

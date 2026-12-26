@@ -59,7 +59,7 @@ def exercise(prefix, directory):
     db_path = directory + "/auth.db"
     env = dict(AUTH_USERNAME="tester", AUTH_PASSWORD_HASH=hash_password(password),
                AUTH_TOTP_ENCRYPTION_KEY=key, AUTH_DB_PATH=db_path)
-    issuer = "Café & Co / A+B? #1" if prefix else "MCP Auth"
+    issuer = "Café & Co / A+B? #1" if prefix else "MCP Simple Auth"
     if prefix:
         env["TOTP_ISSUER"] = issuer
     secret = pyotp.random_base32()

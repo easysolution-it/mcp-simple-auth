@@ -1,6 +1,6 @@
 # Web console
 
-[Documentation index](../README.md#documentation) · MCP Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
 
 ## Optional administration console
 

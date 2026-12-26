@@ -1,7 +1,7 @@
 [project]
-name = "mcp-auth"
+name = "mcp-simple-auth"
 version = "0.9.1"
-description = "Reusable OAuth authentication for MCP servers and a single-port ASGI demo"
+description = "MCP Simple Auth: reusable OAuth authentication for MCP servers and a single-port ASGI demo"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Anthropic, PBC." }]
@@ -22,8 +22,8 @@ dependencies = [
 ]
 
 [project.scripts]
-mcp-auth-totp = "mcp_simple_auth.totp:main"
-mcp-auth = "mcp_simple_auth.demo:main"
+mcp-simple-auth-totp = "mcp_simple_auth.totp:main"
+mcp-simple-auth = "mcp_simple_auth.demo:main"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]

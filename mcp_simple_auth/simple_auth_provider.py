@@ -196,7 +196,7 @@ class SimpleAuthSettings(BaseSettings):
     def explicit_dev_mode(cls, value):
         return value is True or (isinstance(value, str) and value.strip().lower() == "true")
 
-    totp_issuer: str = Field(default="MCP Auth", validation_alias="TOTP_ISSUER")
+    totp_issuer: str = Field(default="MCP Simple Auth", validation_alias="TOTP_ISSUER")
 
     @field_validator("totp_issuer")
     @classmethod

@@ -1,4 +1,4 @@
-"""Host-side configuration commands for MCP Auth (standard library only)."""
+"""Host-side configuration commands for MCP Simple Auth (standard library only)."""
 import argparse
 import base64
 import binascii
@@ -62,7 +62,7 @@ def protected_file(directory, prefix, data):
 
 
 def backup(data):
-    directory = Path.home() / ".mcp-auth-backups"
+    directory = Path.home() / ".mcp-simple-auth-backups"
     if directory.is_symlink() or directory.resolve().is_relative_to(ROOT):
         raise ValueError("A backup directory outside the repository is required.")
     directory.mkdir(mode=0o700, exist_ok=True)
@@ -108,7 +108,7 @@ def totp_key():
         temp.unlink(missing_ok=True)
     print("Updated .env. Recreate the container with docker compose up -d --force-recreate.")
     if slot and slot[0]:
-        print("For existing TOTP, run docker compose exec mcp-auth mcp-auth-totp reset "
+        print("For existing TOTP, run docker compose exec mcp-simple-auth mcp-simple-auth-totp reset "
               "and enroll at the next OAuth login.")
 
 

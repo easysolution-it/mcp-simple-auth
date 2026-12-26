@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MCP Auth · Administration</title>
+<title>MCP Simple Auth · Administration</title>
 <style nonce="{{ nonce }}">
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#182a40;font:16px/1.5 system-ui,sans-serif}
 header{background:#122840;color:white;padding:1rem 5%;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
@@ -37,7 +37,7 @@ details details{border:0}details details summary{font-size:.85rem;padding:.2rem 
 {% macro start(op) -%}
 <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="{{ op }}">
 {%- endmacro %}
-<header><strong>MCP Auth &nbsp; / &nbsp; Administration</strong>
+<header><strong>MCP Simple Auth &nbsp; / &nbsp; Administration</strong>
 {% if username %}<span>{{ username }}</span><form method="post">{{ start("logout") }}<button>Sign out</button></form>{% endif %}</header>
 {% set section = section|default("Dashboard") %}
 {% if session.stage == "active" %}

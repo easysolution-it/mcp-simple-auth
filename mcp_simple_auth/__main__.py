@@ -1,4 +1,4 @@
-"""Main entry point for simple MCP server with OAuth authentication."""
+"""Entry point for the MCP Simple Auth demo."""
 
 import sys
 
