@@ -1,6 +1,6 @@
 # Administration
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 ## In-process administration
 
@@ -25,6 +25,14 @@ TOTP enable, reset and disable require `confirm=True` and revoke the subject's
 grants, codes and pending second factors. Direct revocation works even after
 deactivation. Client registrations and other accounts remain intact. Pre-login
 requests have no verified owner. The CLI prompts for confirmation; Python callers supply the explicit confirmation argument.
+
+`AccountAdmin.single_subject()` returns the stable local subject when active.
+`totp(subject, operation, *, confirm=False)` returns `disabled`, `pending` or
+`enabled`. `revoke(subject, *, confirm=False)` returns the deleted row count.
+Missing confirmation raises `PermissionError`. Invalid transitions and unknown
+TOTP subjects raise `ValueError`. A missing RBAC entry can raise `KeyError`,
+and uniqueness or foreign key violations can raise `sqlite3.IntegrityError`.
+Let failures leave the trusted RBAC context to abort the batch.
 
 ### Authenticated operator API
 

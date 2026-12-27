@@ -1,12 +1,17 @@
 # MCP Simple Auth
 
-**Version 0.9.1**
+**Version 0.9.3 — First stable release**
+
+All twelve MCP tools, including the five [administrative diagnostics](docs/api-reference.md#administrative-diagnostics), passed live operational validation on 27 December 2026.
+Python orders 0.9.3 below 0.9.24. For an existing installation, select the
+exact 0.9.3 build or pin its Git commit explicitly instead of relying on
+automatic upgrade selection.
 
 A Python library for adding OAuth authentication and authorization to Model Context Protocol (MCP) servers using Streamable HTTP. It supports a built-in single account, trusted external identity providers, optional TOTP, and either a single-account policy or granular authorization. The included demo uses one ASGI worker, one HTTP port and persistent SQLite storage.
 
 The `mcp-simple-auth` distribution provides the `mcp_simple_auth` package.
 Run the demo with `mcp-simple-auth` and manage TOTP locally with
-`mcp-simple-auth-totp`.
+`mcp-simple-auth-totp`. The shared repository is `boboao81/mcp-simple-auth`.
 
 ## Architecture
 
@@ -54,17 +59,22 @@ For private HTTPS access use a Git credential helper. Keep credentials out of in
 
 ## Current limitations
 
-See [Security and audit](docs/security.md#current-limitations) for deployment boundaries and [Validation](docs/validation.md) for verified functionality and remaining integration checks. This is a personal-use development baseline, not a production security certification.
+See [Security and audit](docs/security.md#current-limitations) for deployment boundaries and [Validation](docs/validation.md) for verified functionality and remaining integration checks. This release is not a production security certification.
 
 ## Versioning
 
-The public contract is exported by `mcp_simple_auth.api`. Internal module
-paths are implementation details. During 0.x development, patch versions
+The [public contract](docs/api-reference.md) covers the documented exports of
+`mcp_simple_auth.api`, their call signatures, return values and failure semantics.
+Internal imports, SDK manager attributes, SQLite layout and console HTML can
+change independently. External packages should depend on the distribution
+and declare the versions they have verified. During 0.x development, patch versions
 are reserved for compatible fixes. Changes to public contracts require a
 minor version increment and release notes. Starting with 1.0.0, follow
 Semantic Versioning 2.0.0 with major increments for incompatible API
 changes, minor increments for compatible additions and patch increments
 for compatible fixes. Pin a commit for reproducible deployments.
+
+The 0.9.2 milestone consolidated existing interfaces, followed by independent testing and corrections in the 0.9.2x milestones. Version 0.9.3 is the first stable release for external integration. Functional development is paused while external feedback is collected.
 
 ## History and license
 

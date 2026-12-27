@@ -10,3 +10,7 @@
 !mcp_simple_auth/templates/*.html
 !mcp_simple_auth/modules/
 !mcp_simple_auth/modules/*.py
+
+# Keep host bytecode and embedded source paths out of the build context.
+**/__pycache__
+**/*.py[cod]

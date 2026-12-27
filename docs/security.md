@@ -1,6 +1,6 @@
 # Security and audit
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 ## Authentication limits
 
@@ -87,6 +87,16 @@ itself. Normal retention applies on subsequent writes and startups.
 | `peer_only` | Trusted TCP peer | Null when the chain cannot establish a client |
 | Null | Null | Null for historical or local events, unavailable peer or disabled IP logging |
 
+With IP auditing and `DEV_MODE=true`, enable INFO logging for
+`mcp_simple_auth.audit_ip` to see why a trusted peer produced `peer_only`.
+The fixed reasons are `xff_empty` (missing or blank),
+`xff_limit` (more than 1024 bytes or more than 16 hops), `xff_invalid`, `xff_excluded`
+(unspecified or multicast) and `xff_all_trusted`. No header values or
+addresses are included in these messages. Check header handling at the
+trusted boundary before changing proxy configuration. A rewritten ASGI
+client alone cannot establish which condition occurred.
+
+
 Only trust exact IPs or narrowly scoped CIDRs of verified proxies. For example,
 `TRUSTED_PROXIES='["192.0.2.10","2001:db8:1::/64"]'` uses documentation
 addresses. Wildcards and networks covering an entire address family are
@@ -96,9 +106,12 @@ the observed address and each subsequent trusted hop to append its peer.
 Verify the actual TCP source and XFF handling before enabling trust.
 A forwarded address identifies a network hop, never an authenticated user.
 
-Only a single X-Forwarded-For field is accepted, up to 1024 bytes and 16
-plain IP literals. Duplicate fields, invalid entries, scoped addresses, ports,
-empty entries and all-trusted chains produce no forwarded client. Other
+Only a trusted original TCP peer can supply X-Forwarded-For. Repeated
+fields are joined in arrival order with a comma. The entire chain must fit
+within 1024 bytes (including joining commas) and 16 plain IP literals.
+Every element is validated before scanning from right to left past trusted
+hops. Invalid entries, scoped addresses, ports, empty fields or elements,
+and all-trusted chains produce no forwarded client. Other
 forwarding headers are ignored. Raw headers are never copied to the audit.
 See the [X-Forwarded-For trust model](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For).
 Restrict audit access and choose an appropriate retention period for IP data.
@@ -112,6 +125,38 @@ unaltered XFF header. If the socket tuple was lost, explicitly set this key
 to `None` or disable IP logging. Do not populate this key from HTTP headers.
 A zero client port is treated as an unavailable original peer. Other prior
 rewrites cannot reliably be detected by the application.
+
+For an external Uvicorn launch use `--no-proxy-headers --no-access-log`
+or `proxy_headers=False, access_log=False` in Python. Set
+`AuthConfig(audit_log_ip=True, trusted_proxies=["192.0.2.10"], ...)`
+with the actual verified socket peers in place of the documentation address.
+Python configuration ignores dotenv. Uvicorn's `forwarded_allow_ips` does
+not configure library trust. Adding a trusted network after Uvicorn has
+replaced the peer cannot recover it. If other middleware requires rewriting,
+disable server-level rewriting and capture the peer in a trusted outer ASGI
+wrapper before running that middleware. Preserve the original XFF unchanged.
+
+The audit middleware binds attribution to each HTTP scope. MCP dispatch
+restores it for the individual message. With a rewritten client at port
+zero and no preserved peer, all three address fields stay null. A nonzero
+port alone does not establish provenance. Local events can also be null.
+
+### OAuth forms and audit interpretation
+
+Both login and second-factor forms use `Referrer-Policy: same-origin` so
+same-origin form POSTs can carry the expected Origin. Null, foreign and
+duplicate origins remain forbidden. Keep query strings, Referer, cookies
+and request bodies out of access logs because an internal Referer may
+include OAuth state.
+
+In granular mode a standalone GET or HEAD rejected with 405 stops before
+MCP dispatch. For dispatch denials with reason `unsupported`, the feature
+label distinguishes `unknown_feature:<method>` (no matching entry, including
+invalid references) from `unsupported:<method>` (unsupported operation).
+Only fixed method names are retained. Other names use `unsupported:other`
+or `unsupported:notification`. Normal policy denials keep the registered
+feature, permission and provider reason. Historical generic events cannot
+identify a specific method from HTTP timestamps alone.
 
 ## Optional two-factor authentication
 

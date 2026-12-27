@@ -1,6 +1,6 @@
 [project]
 name = "mcp-simple-auth"
-version = "0.9.1"
+version = "0.9.3"
 description = "MCP Simple Auth: reusable OAuth authentication for MCP servers and a single-port ASGI demo"
 readme = "README.md"
 requires-python = ">=3.11"

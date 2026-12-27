@@ -1,6 +1,6 @@
 # Getting started
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 ## Install the library
 

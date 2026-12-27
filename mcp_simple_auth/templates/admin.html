@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MCP Simple Auth · Administration</title>
+<title>MCP Simple Auth · {{ section|default("Administration") }}</title>
 <style nonce="{{ nonce }}">
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#182a40;font:16px/1.5 system-ui,sans-serif}
 header{background:#122840;color:white;padding:1rem 5%;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
@@ -23,7 +23,12 @@ nav{position:sticky;top:1rem;flex-direction:column;gap:.2rem}
 nav a{background:white;color:#334a61;font-weight:550;padding:.65rem .85rem}
 nav a:hover{background:#e8f4f3}nav a[aria-current]{background:#06675f;color:white}
 .layout main{min-width:0}.grid div{background:#f4f7fa;padding:.8rem;border-radius:.5rem}
-section{min-width:0}summary{color:#155a63}details form{max-width:none}
+section{min-width:0;overflow-wrap:anywhere}.inputs>div{min-width:0}
+.badge{display:inline-block;font-size:.84rem;font-weight:650;padding:.15rem .55rem;border-radius:.4rem;background:#fff0cd;color:#754500}
+.Allow{background:#d9f4e7;color:#12583e}.Deny,.Missing{background:#ffe5df;color:#892f21}
+.filter{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap}.filter label{margin:0;flex:1}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #337dc8;outline-offset:3px}
+summary{color:#155a63}details form{max-width:none}
 .inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.3rem 1rem}
 input,select,textarea{min-width:0}label{min-width:0}.wide{grid-column:1/-1}
 .inline{display:inline-flex;align-items:center;gap:.4rem;margin:.15rem}
@@ -42,7 +47,7 @@ details details{border:0}details details summary{font-size:.85rem;padding:.2rem 
 {% set section = section|default("Dashboard") %}
 {% if session.stage == "active" %}
 <div class="layout"><aside><nav aria-label="Administration">
-{% for name in ["Dashboard"] + sections.keys()|list + ["Modules", "Configuration"] %}
+{% for name in ["Dashboard"] + sections.keys()|list + ["Settings"] %}
 {% if name not in sections or sections[name]|select("in", actions)|list %}
 <a href="?section={{ name }}" {% if name == section %}aria-current="page"{% endif %}>{{ name }}</a>
 {% endif %}{% endfor %}
@@ -64,11 +69,11 @@ details details{border:0}details details summary{font-size:.85rem;padding:.2rem 
 <label>Six-digit code<input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" required autofocus></label><button>Verify</button></form></article>
 {% else %}
 <small>Administration / {{ section }}</small><h1>{{ section }}</h1>
-{% if section in ["Dashboard","Configuration"] %}
-<section><h2>Service overview</h2><div class="grid">{% for key,value in info.items() %}<div><small>{{ key }}</small>{{ value }}</div>{% endfor %}</div></section>
+{% if section in ["Dashboard","Settings"] %}
+<section><h2>{{ "Service Overview" if section == "Dashboard" else "Read-only Configuration" }}</h2><div class="grid">{% for key,value in info.items() %}<div><small>{{ key }}</small>{{ value }}</div>{% endfor %}</div></section>
 {% endif %}
-{% if section in ["Dashboard","Modules"] %}
-<section><h2>MCP modules</h2>{% for name, permissions in modules.items() %}<strong>{{ name }}</strong>
+{% if section in ["Settings"] and modules %}
+<section><h2>Registered MCP Permissions</h2><p>Server · <code>mcp.access</code></p>{% for name, permissions in modules.items() %}<strong>{{ name }}</strong> · <code>{{ name }}.access</code>
 {% for feature, permission in permissions.items() %}<div>{{ feature }} · <code>{{ permission }}</code></div>{% endfor %}
 {% else %}No module information supplied.{% endfor %}</section>
 {% endif %}

@@ -1,6 +1,6 @@
 # Public API reference
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 The supported import path is `mcp_simple_auth.api`. Importing implementation modules is not required for normal application or plugin integration. See the [versioning policy](../README.md#versioning). The API surface is still in 0.x development.
 
@@ -25,6 +25,21 @@ The supported import path is `mcp_simple_auth.api`. Importing implementation mod
 - `account_admin(settings, *, auth_providers=())` and `rbac_admin(settings, *, actor=None)`: privileged, trusted local context managers. They are not authorization boundaries.
 - `OperatorAdmin(settings, *, auth_providers=(), authorization_provider=None, authorization_timeout=3.0)`: operator service. Await `execute(actor, operation, *, auth_provider=None, confirm=False, **params)` with a verified identity.
 - `hash_password(password)` and `verify_password(password, encoded)`: password hash generation and verification. Never store or log plaintext passwords.
+
+### Construction and ownership
+
+Build one application per lifespan. Construction validates configuration,
+opens SQLite and registers modules. Invalid names, duplicate module IDs or
+a policy/configuration mismatch raise `ValueError`. Registration exceptions
+propagate to the host. Run the ASGI lifespan to close the application database.
+Supply initialized provider instances and keep their resources available
+until shutdown. Instances can receive concurrent calls. Keep per-request
+state out of shared attributes.
+
+Use the public factories and context managers to obtain request handles,
+`AccountAdmin` and `RBACAdmin`. Their implementation constructors are for
+the core. The host chooses the listener and owns external connection pools,
+credentials and cleanup. See [deployment](deployment.md) for SQLite limits.
 
 ## Request context
 
@@ -51,7 +66,7 @@ Provider and module protocols are structural: inheritance is optional. Configure
 ## Optional authenticated diagnostics
 
 Include `diagnostics` in `MCP_MODULES`, set `DEV_MODE=true` in the local .env and recreate the container to register
-the six read-only tools below in the demo. All require OAuth and applicable MCP/module/feature authorization. Only the audit tool takes optional client arguments. With the default demo module list and development mode off, only `get_time` is registered; granular policy may hide or deny even that tool. In the library, `modules=None` selects only the optional diagnostics module, not the demo module.
+eleven read-only tools in the demo. All require OAuth and applicable MCP/module/feature authorization. The first six tools are listed below. With the default demo module list and development mode off, only `get_time` is registered; granular policy may hide or deny even that tool. In the library, `modules=None` selects only the optional diagnostics module, not the demo module.
 
 | Tool | Response |
 | --- | --- |
@@ -79,3 +94,38 @@ the database schema are unchanged. Both refresh fields are null for pairs
 issued without this metadata, after their refresh token rotates, or when
 there is no unique match. A normal refresh creates a new linked pair.
 No client identifiers, token values or pairing identifiers are returned.
+
+## Administrative diagnostics
+
+With demo and diagnostics enabled, the server registers twelve tools including
+`get_time`. The five additional reads require development mode, authentication,
+`mcp.access`, `diagnostics.access` and the listed feature permission in granular
+mode. The single policy trusts its sole account. Keep diagnostics off unless
+operators may inspect this information. Existing administrative checks still
+apply to the underlying data. The Web Admin permission selector and Settings
+catalog use the same declarations.
+
+| Tool and inputs | Feature permission | Additional administrative checks |
+| --- | --- | --- |
+| `get_rbac_configuration(provider?, query="", limit=20, offset=0)` | `admin.diagnostics.rbac` | `admin.users.read`, `admin.roles.manage`, `admin.permissions.manage` |
+| `get_user_permissions(provider, subject, limit=50, offset=0)` | `admin.diagnostics.users` | `admin.roles.manage`, `admin.permissions.manage` |
+| `get_mcp_permissions(module?, limit=50, offset=0)` | `admin.diagnostics.mcp` | Dedicated permission |
+| `get_auth_configuration()` | `admin.diagnostics.auth` | Dedicated permission |
+| `get_oauth_sessions(subject?, client_id?, limit=20, offset=0)` | `admin.diagnostics.oauth` | `admin.oauth.revoke` (existing grants read gate) |
+
+Limits are 1–100 per list. Offset is 0–1000000 per local result list.
+The provider filter selects directories and mappings. Local RBAC tables
+are global. Directory searches use query and limit, without offset.
+Null indicates an unavailable provider operation. Referenced subjects
+may include inactive accounts. Use a canonical subject and matching
+provider. SQLite snapshots distinguish direct rules, assigned and inherited
+roles, wildcard grants and denials. Context keys and the presence of
+resource ID constraints are shown without their values. Conditional rules
+require runtime evaluation. External policy snapshots are unavailable.
+
+The MCP inventory lists registered requirements independently of the
+caller's visible tools. Configuration uses an explicit allowlist including
+effective Host and Origin policy. TOTP configuration indicates key presence,
+not enrollment or OTP verification. OAuth clients and grants are paged
+separately. UTC expiry describes stored records only. Revoked or rotated
+records may be absent. An unexpired record does not establish access.

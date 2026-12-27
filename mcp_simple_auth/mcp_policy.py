@@ -1,4 +1,5 @@
 """MCP SDK 2.4.1 registration inventory and per-message enforcement."""
+import logging
 from dataclasses import dataclass
 
 from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
@@ -9,6 +10,7 @@ from .audit_ip import AddressInfo, SCOPE_KEY, current_address
 from .authorization import (AuthorizationContext, AuthorizationRequest, PERMISSION,
                             _bind_request)
 
+logger = logging.getLogger(__name__)
 LISTS = {
     "tools/list": ("tool", "tools"),
     "prompts/list": ("prompt", "prompts"),
@@ -17,6 +19,23 @@ LISTS = {
 }
 CONTROL = {"initialize", "ping", "notifications/initialized", "notifications/progress",
            "notifications/cancelled", "logging/setLevel"}
+
+
+# Never persist arbitrary JSON-RPC method names, target names or arguments.
+_LOOKUP_METHODS = {"tools/call", "prompts/get", "resources/read", "completion/complete"}
+_UNSUPPORTED_METHODS = {
+    "resources/subscribe", "resources/unsubscribe", "resources/directory/read",
+    "subscriptions/listen", "notifications/roots/list_changed", "roots/list",
+    "tasks/get", "tasks/list", "tasks/result", "tasks/cancel",
+}
+
+
+def _audit_feature(method):
+    if method in _LOOKUP_METHODS:
+        return "unknown_feature:" + method
+    if method in _UNSUPPORTED_METHODS:
+        return "unsupported:" + method
+    return "unsupported:notification" if method.startswith("notifications/") else "unsupported:other"
 
 
 @dataclass(frozen=True)
@@ -48,7 +67,8 @@ def inventory(server):
 
 
 class Policy:
-    def __init__(self, server, auth, read_status):
+    def __init__(self, server, auth, read_status, *, dev_mode=False):
+        self.dev_mode = dev_mode
         self.read_status = read_status
         self.server = server
         self.auth = auth
@@ -130,6 +150,12 @@ class Policy:
             if (current.keys() != self.entries.keys() or
                     any(self.entries[k] is not v for k, v in current.items())):
                 raise MCPError(code=-32003, message="Registration changed")
+        if method == "server/discover":
+            # DirectTokenVerifier already checked mcp.access. The SDK returns
+            # protocol metadata, never the filtered feature inventory.
+            if self.dev_mode:
+                logger.info("MCP negotiation method=server/discover")
+            return await call_next(ctx)
         if method in CONTROL:
             return await call_next(ctx)
         if method in LISTS:
@@ -169,7 +195,7 @@ class Policy:
         elif not self.auth.granular:
             return await call_next(ctx)
         else:
-            self.auth.deny(AuthorizationRequest(identity, "mcp.access", feature="unsupported"), "unsupported")
+            self.auth.deny(AuthorizationRequest(identity, "mcp.access", feature=_audit_feature(method)), "unsupported")
         raise MCPError(code=-32003, message="Access denied")
 
 

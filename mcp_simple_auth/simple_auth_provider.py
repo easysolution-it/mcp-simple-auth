@@ -311,7 +311,7 @@ class SimpleOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
 
         html_content = _login.render(action=self.server_url.rstrip("/") + "/login/callback",
                                      providers=self.providers.configured, state=state)
-        response = HTMLResponse(html_content, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+        response = HTMLResponse(html_content, headers={"Cache-Control": "no-store", "Referrer-Policy": "same-origin"})
         self._cookie(response, "login", state)
         return response
 
@@ -337,7 +337,7 @@ class SimpleOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
         data.update(username=identity.subject, revision=factor.revision, binding=hashlib.sha256(binding.encode()).hexdigest())
         self.db.execute("INSERT INTO oauth_state VALUES(?,?,?)", ("totp_pending", state, json.dumps(data)))
         html = _totp.render(action=self.server_url.rstrip("/") + "/login/totp", image=image, state=state)
-        response = HTMLResponse(html, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+        response = HTMLResponse(html, headers={"Cache-Control": "no-store", "Referrer-Policy": "same-origin",
                                 "Content-Security-Policy": "default-src 'none'; img-src data:; base-uri 'none'; frame-ancestors 'none'"})
         self._cookie(response, "factor", binding)
         return response

@@ -1,6 +1,6 @@
 # Authorization providers
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 ## MCP authorization
 
@@ -51,6 +51,20 @@ mapping. The automatic MCP and operator checks reject constrained grants they ca
 | `Decision.constraints` | Optional mapping; the caller must enforce every applicable constraint, otherwise deny. |
 
 A decision must not be cached in a bearer grant. The core validates decisions and denies on timeout, exception or malformed output. By default the authorization timeout is three seconds (set `authorization_timeout` when creating the app). The external policy may also implement the optional [administrative contract](administration.md#optional-provider-contracts). Exactly one authorization provider is active per application. Its lifecycle remains owned by the embedding application.
+
+Use `await authorization.check(identity=..., permission=..., **selectors)`
+for low-level checks. The remaining keywords match `AuthorizationRequest`,
+plus `enforce_unconstrained=False`. Return an exact `Decision` with a real
+boolean and no reason on success. A provider exception yields a denial.
+Each check has its own deadline. Late results are discarded, including
+when a coroutine suppresses cancellation. Blocking workers may continue.
+Use backend deadlines and keep checks free of side effects.
+
+The request dataclass is frozen but nested mappings are not deep copies.
+Treat inputs as read-only. `RequestContext.has_permission` and
+`require_permission` reject every nonempty constraint mapping. To apply
+SQLite context alternatives, use the lower-level decision through
+`current_authorization()` and enforce them before accessing data.
 
 See [MCP modules](mcp-modules.md#request-context-for-external-modules) for application checks, request context and SDK limitations.
 

@@ -2,7 +2,7 @@
 
 ## Development status
 
-MCP Simple Auth is currently under development (0.9.1). The 0.x series is under development; this is not a declaration of production readiness or a guaranteed support window for any version. See [Validation](docs/validation.md) for the recorded checks and [Security and audit](docs/security.md) for technical boundaries.
+MCP Simple Auth is currently a private development project (0.9.3). The 0.x series is under development; this is not a declaration of production readiness or a guaranteed support window for any version. See [Validation](docs/validation.md) for the recorded checks and [Security and audit](docs/security.md) for technical boundaries.
 
 ## Reporting a vulnerability
 

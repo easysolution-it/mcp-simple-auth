@@ -1,10 +1,50 @@
 # Validation and test history
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 ## Scope of this record
 
-This page preserves the recorded isolated tests and live observations for their respective development milestones. The latest operational results are [0.8.81, 0.9.0 and 0.9.1](#operational-validation--0881-090-and-091). Earlier results do not establish that the same checks were repeated on 0.9.1. This documentation revision does not rerun tests or add new validation claims.
+This page preserves the recorded isolated tests and live observations for their respective development milestones. The following independent results were supplied by the operator.
+
+## Independent integration through 0.9.24
+
+The operator installed the library from Git with pip in an independent
+Python virtual environment. The separate mcp-demo application ran under
+Uvicorn without Docker behind an HTTPS reverse proxy. Its synchronous
+and asynchronous tools (`echo`, `get_hostname`, `get_disk_usage`) used
+public APIs without editing library source.
+
+Live checks passed for startup, OAuth, TOTP, automatic OAuth refresh,
+SQLite persistence, integrated Web Admin, access auditing and proxy IP
+attribution including repeated X-Forwarded-For fields. Server discovery
+negotiation, selective discovery and synchronous and asynchronous calls
+worked with ChatGPT.
+
+The external authentication provider `demo` coexisted with `single`.
+User search, group mapping, inherited roles, granular Allow/Deny rules,
+dynamic changes and restoration, and the server, module and feature
+permission gates were verified. One external user authenticated through
+OAuth and executed tools through ChatGPT. The second user's permissions
+were simulated without another OAuth login.
+
+Live testing of an external AuthorizationProvider and independent testing
+of the standalone console were deferred. This campaign did not directly
+verify session or token revocation. These limits are separate from earlier
+automated results below.
+
+## Operational validation — 0.9.3
+
+On 27 December 2026, the operator reported successful targeted checks for
+administrative diagnostics and data integrity, security and authorization,
+and Docker build, startup and health. All twelve registered MCP tools were
+then discovered and called successfully through ChatGPT using an authenticated
+administrative identity with TOTP and SQLite RBAC. The five new administrative
+read tools returned RBAC configuration, user permissions, MCP feature
+requirements, non-sensitive authentication settings and OAuth grant metadata.
+An access token issued before deployment remained usable. No credential or
+secret values were observed in the returned diagnostic data. Access denial and
+DEV_MODE restrictions were verified in the targeted automated checks, not
+with a second live identity in this final session.
 
 ## Validation status — 0.5.4
 
@@ -170,6 +210,13 @@ Real client checks in a personal-use deployment on 26 December 2026 confirmed th
 The deployment reports for 0.9.0 also record successful wheel/sdist builds and isolated installations, external application integration and Docker startup. The 0.9.1 report records successful rendering/forms, isolated rule creation/removal and Docker startup. These are reported automated checks, not independent reruns in the live test. The prior proxy observation above predates the subsequent successful live attribution. Live tests did not independently verify forged forwarding headers or token replay. Public multi-user security, real external provider integration, and a live administrative logout/revocation sequence are not certified by these observations.
 
 ## Tests
+
+For 0.9.3 run `python tests/check_093.py` for T01 (administrative
+diagnostic projections) and T02 (access controls and confidentiality).
+The tests use disposable SQLite files and simulated bearer identities.
+T03 covers Docker build, startup, health and logs.
+
+For 0.9.2, T01 covers the public exports and contracts, with focused checks for late authentication and policy results. T02 covers the distribution build, isolated installation and pip check. T03 covers the Docker build, startup, health and logs. Independent integration testing belongs to 0.9.2x.
 
 For 0.9.1 run `python tests/check_console_ui.py` with temporary databases for T01 and T02. T03 covers the Docker build, startup and health check.
 

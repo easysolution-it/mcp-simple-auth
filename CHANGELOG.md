@@ -1,10 +1,47 @@
 # Changelog
 
-Development milestones for MCP Simple Auth, most recent first, in chronological development order. Historical version numbers are preserved, including those that do not sort chronologically under Semantic Versioning. These entries describe development milestones, not necessarily Git tags or published releases. See [Validation](docs/validation.md) for the corresponding recorded checks and their limitations.
+Development milestones for MCP Simple Auth, most recent first, in actual Git history order. Historical version numbers are preserved, including those that do not sort chronologically under Semantic Versioning. These entries describe development milestones, not necessarily Git tags or published releases. See [Validation](docs/validation.md) for the corresponding recorded checks and their limitations.
+
+## 0.9.3
+
+- Complete the optional diagnostics module with five administrative read
+  tools and expose their permissions in the Web Admin catalog.
+- Record independent operator validation and successful live execution of all
+  twelve MCP tools, including the five administrative read tools, on 27 December
+  2026. First stable version for external integration. Pin the build or Git commit
+  explicitly when moving from numerically higher 0.9.24.
+
+## 0.9.24
+
+- Clarify Web Admin navigation, provider-specific choices, local group
+  mappings, role assignments and confirmations.
+- Show the SQLite permission gates for each declared MCP feature, with
+  available rule sources and conditional access indicators.
+
+## 0.9.23
+
+- Accept repeated X-Forwarded-For fields from trusted peers in wire order.
+  Apply both limits and validation across the combined chain. Invalid chains
+  retain only the peer. Repetition alone no longer triggers a diagnostic.
+
+## 0.9.22
+
+- Route authenticated, authorized `server/discover` negotiation to MCP SDK 2.4.1.
+- Add fixed development diagnostics for negotiation and partial IP attribution.
+  Later field tests confirmed negotiation compatibility and identified repeated XFF fields.
+
+## 0.9.21
+
+- Use the same-origin referrer policy on the OAuth login and second-factor forms.
+- Distinguish unsupported MCP methods from unresolved features in granular denial records.
+- Clarify original socket attribution for external ASGI hosts and Uvicorn.
+
+## 0.9.2
+
+- Consolidate the 36 public API exports and clarify integration contracts, request isolation and permission evaluation.
+- Reject authentication results and authorization decisions returned after their deadline, including cancellation suppressed by an adapter.
 
 ## 0.9.1
-
-- Unified project, Python distribution, CLI and Docker naming under MCP Simple Auth.
 
 - Section navigation, contextual tables and guided permission rules in the admin console.
 

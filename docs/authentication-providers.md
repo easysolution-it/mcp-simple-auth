@@ -1,6 +1,6 @@
 # Authentication providers
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 ## Authentication providers
 
@@ -28,6 +28,11 @@ is reserved. No plugin discovery or dynamic loading is required.
 - `resolve(subject)` receives the complete subject and returns the current
   active identity or `None` for an unknown account. The core checks the
   provider and subject during login, second factor, token use and renewal.
+- Return the public `Identity` value itself. The boundary rejects subclasses
+  and unrelated objects. Pass groups as a tuple of nonempty strings. A
+  successful credential check triggers a fresh resolution of its subject.
+  The resolved identity supplies the current username and groups. Losing
+  the account between those calls prevents login.
 - Raise `IdentityDisabled` for a disabled identity or `ProviderUnavailable`
   for an unavailable backend. Primary login returns 401 for invalid credentials,
   403 for disabled accounts and 503 for backend errors. Unexpected exceptions
@@ -37,7 +42,7 @@ is reserved. No plugin discovery or dynamic loading is required.
   threads outside SQLite transactions. Each authenticate or resolve call has
   an independent AnyIO timeout of 3 seconds by default. Configure a positive
   finite number of seconds with `AUTH_PROVIDER_TIMEOUT` or `provider_timeout`
-  in Python. Expiry means provider unavailable and denies access. A synchronous
+  in Python. Late results are discarded even if the adapter catches cancellation. Expiry means provider unavailable and denies access. A synchronous
   worker may continue after timeout. Set timeouts in the backend too. Async
   adapters must avoid blocking I/O. Local administration runs synchronously
   outside the ASGI loop and needs adapters usable from a fresh event loop.

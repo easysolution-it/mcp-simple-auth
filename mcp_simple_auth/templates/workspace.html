@@ -1,29 +1,67 @@
-{% macro shortcut(op, title, key, value) %}
+{% macro shortcut(op, title, key, value, extra={}) %}
 {% if op in actions and value is not none %}
 <form class="inline" method="post">{{ start(op) }}
 <input type="hidden" name="{{ key }}" value="{{ value }}">
+{% for field,item in extra.items() %}<input type="hidden" name="{{ field }}" value="{{ item }}">{% endfor %}
 {% if op not in reads %}<label><input type="checkbox" name="confirm" value="yes" required> Confirm</label>{% endif %}
 <button class="{{ 'danger' if op not in reads }}">{{ title }}</button></form>
 {% endif %}
 {% endmacro %}
+{% if providers|length > 1 %}
+<form class="filter" method="get"><input type="hidden" name="section" value="{{ section }}">
+<label>Authentication provider<select name="source">{% for p in providers %}<option {{ 'selected' if p==source }}>{{ p }}</option>{% endfor %}</select></label>
+<button>Update users and groups</button></form>
+{% endif %}
+{% if section == "Groups" %}<p>Map a group from {{ source }} to a local name. Enter a new local name to create it with its first mapping. Removing a mapping ends inheritance through that link.</p>
+{% elif section == "Roles" %}<p>Assign a role directly to a user or to everyone in a mapped local group. Removing an assignment leaves other access paths intact.</p>
+{% elif section == "Permissions" %}<p>Execution requires server, module and feature access. A matching deny overrides an allow, including wildcard grants.</p>
+{% elif section == "OAuth" %}<p>Review grants by user. Revoking all grants requires a new sign-in.</p>
+{% elif section == "Audit" %}<p>Filter recorded events by actor, event, time and IP address. Times are shown in UTC.</p>{% endif %}
+{% if preview %}
+<section><h2>MCP Access for {{ filters.subject }}</h2>
+<p>Execution checks only. Conditional access needs application or resource context. Discovery alone does not grant execution.</p>
+<div class="scroll"><table><thead><tr><th>Module / feature</th><th>Server</th><th>Module</th><th>Feature</th><th>Access</th></tr></thead><tbody>
+{% for module,key,gates in preview %}
+<tr><td>{{ module }} / {{ key }}</td>
+{% for level,permission,state in gates %}<td><code>{{ permission or "Undeclared" }}</code><br><span class="badge {{ state }}">{{ state }}</span></td>{% endfor %}
+<td>{% for level,permission,state in gates if state in ["Missing","Deny"] %}
+{{ "Missing" if state=="Missing" else "Denied" }} {{ level|lower }} permission · {{ permission }}<br>
+{% else %}{{ "Unknown" if "Unknown" in gates|map(attribute=2)|list else "Conditional" if "Conditional" in gates|map(attribute=2)|list else "Accessible" }}{% endfor %}</td></tr>
+{% endfor %}</tbody></table></div></section>
+{% endif %}
+{% if origins %}
+<section><h2>Direct and Inherited Rules</h2><div class="scroll"><table>
+<thead><tr><th>Source</th><th>Effect</th><th>Permission</th><th>Constraints</th></tr></thead><tbody>
+{% for kind,name,rule in origins %}<tr><td>{{ "Direct" if kind=="subject" else "Inherited via " ~ kind }} · {{ name }}</td>
+<td>{{ rule.effect|title }}</td><td>{{ rule.permission }}</td><td>{% for field,value in rule.model_dump().items() if field not in ["permission","effect"] and value %}{{ field }} · {{ value }}<br>{% else %}None{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endif %}
 {% if show %}
-<section><h2>{{ show|replace('_',' ')|title }} · {{ rows|length }}</h2>
+<section><h2>{{ titles[show] }} · {{ rows|length }}{% for k in ["subject","role","group","provider"] if filters.get(k) %} · {{ filters[k] }}{% endfor %}</h2>
 {% if rows %}
-<div class="scroll"><table><thead><tr>{% for key in columns %}<th>{{ key|replace('_',' ')|title }}</th>{% endfor %}<th>Actions</th></tr></thead>
+<div class="scroll"><table><thead><tr>{% for key in columns %}<th>{{ 'External group' if key=='external' or (key=='group' and show=='groups') else 'Local group' if key=='group' else key|replace('_',' ')|title }}</th>{% endfor %}<th>Actions</th></tr></thead>
 <tbody>{% for row in rows %}<tr>
 {% for key in columns %}{% set v=row.get(key) %}
 <td>{% if v is none or v == [] or v == {} %}–{% elif v is mapping %}{% for k,item in v.items() %}{{ k }} = {{ item }}<br>{% endfor %}
-{% elif v is sequence and v is not string %}{{ v|join(', ') }}{% else %}{{ v }}{% endif %}</td>
+{% elif v is sequence and v is not string %}{% for entry in v %}{% if entry is mapping %}{% for k,item in entry.items() if item %}{{ k|replace('_',' ') }} · {{ item }}<br>{% endfor %}{% else %}{{ entry }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}{{ v }}{% endif %}</td>
 {% endfor %}
 <td>
 {% if show in ['search_users','get_user'] %}
 {{ shortcut("totp_status","TOTP","subject",row.subject) }}
 {{ shortcut("grants","OAuth","subject",row.subject) }}
-{{ shortcut("rules","Rules","subject",row.subject) }}
-{{ shortcut("effective","Effective","subject",row.subject) }}
+{{ shortcut("rules","Direct rules","subject",row.subject) }}
+{{ shortcut("effective","Effective permissions","subject",row.subject) }}
 {{ shortcut("audit","Audit","subject",row.subject) }}
+{{ shortcut("assignments","View roles","subject",row.subject) }}
+{% elif show == "groups" %}
+{{ shortcut("mappings","Select external group","provider",source,{"selected_external":row.group}) }}
+{% elif show == "mappings" %}
+{{ shortcut("assignments","View group roles","group",row.group) }}
+{{ shortcut("rules","Group rules","group",row.group) }}
+{{ shortcut("unmap_group","Remove Group Mapping","external",row.external,{"group":row.group,"provider":filters.provider}) }}
 {% elif show in ['roles','assignments'] %}
-{{ shortcut("rules","Rules","role",row.role) }}
+{% if show=="assignments" %}{{ shortcut("unassign","Remove Role Assignment","role",row.role,{"subject":filters.subject} if filters.subject else {"group":filters.group}) }}{% endif %}
+{{ shortcut("rules","Role rules","role",row.role) }}
 {{ shortcut("delete_role","Delete role","name",row.role) if show == "roles" }}
 {% elif show == 'rules' %}{{ shortcut("remove_rule","Remove rule","rule_id",row.rule_id) }}
 {% elif show == 'grants' %}{{ shortcut("revoke","Revoke all for " ~ filters.subject,"subject",filters.subject) }}
@@ -34,17 +72,19 @@
 {% else %}<p>No matching entries.</p>{% endif %}</section>
 {% endif %}
 <section>
-{% for op in sections[section] if op in actions %}
-<details {% if op in ['search_users','audit','add_rule','grants','totp_status','create_role'] %}open{% endif %}>
-<summary>{{ op|replace('_',' ')|title }}</summary>
+{% for op in sections[section] if op in actions and (not actions[op] or source in actions[op]) %}
+<details {% if op in ['search_users','audit','add_rule','grants','totp_status','create_role','map_group','assign'] %}open{% endif %}>
+<summary>{{ titles[op] }}</summary>
 <form method="post">{{ start(op) }}
 {% if op in ['add_rule','rules','assign','unassign','assignments'] %}<small>Choose exactly one target. {% if op in ['rules','add_rule'] %}Use a role, user or group.{% else %}Use a user or group.{% endif %}</small>{% endif %}
 <div class="inputs">
-{% if actions[op] %}<label>Authentication provider<select name="auth_provider">{% for p in actions[op] %}<option>{{ p }}</option>{% endfor %}</select></label>{% endif %}
+{% if actions[op] %}<label>Authentication provider<select name="auth_provider"><option>{{ source }}</option></select></label>{% endif %}
 {% for f in fields[op] %}
 {% set k=f.rstrip('?') %}
-{% set current=filters.get(k,'') if show == op else '' %}
-{% set choices=users if k=='subject' else roles if k=='role' or (k=='name' and op in ['delete_role','rename_role']) else options.get(k,[]) %}
+{% set current=source if k=="provider" else filters.get(k,"") if k in ["role","subject","group","external"] or show==op else "" %}
+{% if k=="external" and op=="map_group" %}{% set current=filters.get("selected_external",current) %}{% endif %}
+{% if k=="name" and op in ["delete_role","rename_role"] %}{% set current=filters.get("role","") %}{% endif %}
+{% set choices=users if k=='subject' else roles if k=='role' or (k=='name' and op in ['delete_role','rename_role']) else [source] if k=='provider' else options.get(k,[]) %}
 {% if k == 'rule' %}
 <label>Effect<select name="effect" required><option value="">Choose effect</option><option value="allow">Allow</option><option value="deny">Deny</option></select></label>
 <label>Permission<select name="permission" required><option value="">Choose permission</option>
@@ -56,7 +96,7 @@
 <label>Context (JSON object)<textarea name="context" placeholder='{"tenant":"example"}'></textarea></label>
 <label><input name="visibility_only" type="checkbox" value="yes"> Discovery only</label></div></details>
 {% else %}
-<div><label>{{ 'User' if k=='subject' else 'Period' if k=='hours' else k|replace('_',' ')|title }}
+<div><label>{{ {"subject":"User (subject)", "hours":"Time range", "external":"External group", "group":"Local group", "provider":"Group provider", "query":"Search by username", "limit":"Maximum results", "name":"Role name", "new_name":"New role name", "ip":"Client IP", "rule_id":"Rule ID"}.get(k,k|replace('_',' ')|title) }}
 {% if choices %}
 <select name="{{ k }}"><option value="">{{ 'Last 24 hours' if k=='hours' else 'All' if op=='audit' else 'Choose…' }}</option>
 {% for value in choices %}<option value="{{ value }}" {% if value==current %}selected{% endif %}>{{ users[value] ~ ' · ' if k=='subject' }}{{ value }}{{ ' hours' if k=='hours' }}</option>{% endfor %}
@@ -64,15 +104,19 @@
 {% else %}
 <input name="{{ k }}" type="{{ 'password' if k=='password' else 'number' if k in ['limit','hours','rule_id'] else 'text' }}" autocomplete="{{ 'new-password' if k=='password' else 'off' }}" {% if k=='limit' %}min="1" max="100" placeholder="20"{% endif %} {% if current %}value="{{ current }}"{% endif %} {{ 'required' if '?' not in f }}>
 {% endif %}</label>
-{% if choices and k in ['subject','hours','provider','role'] %}<details><summary>Enter unlisted {{ k }}</summary><input aria-label="Custom {{ k }}" name="custom_{{ k }}"></details>{% endif %}
+{% if choices and k in ['subject','hours','external','group','role'] %}<details><summary>{{ "Enter a new or unlisted local group" if k=="group" else "Enter unlisted " ~ k }}</summary><input aria-label="Custom {{ k }}" name="custom_{{ k }}"></details>{% endif %}
 </div>
 {% endif %}
 {% endfor %}</div>
 {% if op not in reads %}
+{% if op=="delete_role" %}<p>Deleting this role removes its assignments and rules.</p>
+{% elif op=="remove_rule" %}<p>Removing a deny may restore access. Removing an allow may block it.</p>
+{% elif op=="delete_user" %}<p>Delete this account from the selected authentication provider.</p>
+{% elif op=="add_rule" %}<p>Save a rule for the selected target. A group or role rule affects all its members.</p>{% endif %}
 {% if section in ["TOTP","OAuth"] %}<p>This revokes the selected account's OAuth grants.{% if op in ["totp_disable","totp_reset"] %} The previous authenticator secret will be deleted.{% endif %}</p>{% endif %}
-<label><input name="confirm" type="checkbox" value="yes" required> I confirm this change.</label>
+<label><input name="confirm" type="checkbox" value="yes" required> I confirm the selected target and action · {{ titles[op] }}.</label>
 {% endif %}
-<button class="{{ 'danger' if op not in reads }}">{{ op|replace('_',' ')|title }}</button>
+<button class="{{ 'danger' if op not in reads }}">{{ titles[op] }}</button>
 {% if op == 'audit' %}<a href="?section=Audit">Clear filters</a>{% endif %}
 </form></details>
-{% endfor %}</section>
+{% else %}<p>No operations available for this provider. Select another provider above.</p>{% endfor %}</section>

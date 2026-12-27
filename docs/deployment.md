@@ -1,6 +1,6 @@
 # Deployment and configuration
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 ## Server identity and transport
 
@@ -70,7 +70,7 @@ peer is the proxy. The library does not use forwarded addresses for access contr
 ## Docker demo (Linux)
 
 Requires Docker and Docker Compose v2. The service and container are named
-`mcp-simple-auth`. The image is `mcp-simple-auth:0.9.1`.
+`mcp-simple-auth`. The image is `mcp-simple-auth:0.9.3`.
 
 When upgrading an existing deployment, keep its Compose project name.
 If the directory changes, set `COMPOSE_PROJECT_NAME` to the previous project
@@ -85,7 +85,7 @@ service. Keep the existing volume and configuration.
 cp -n .env.example .env
 chmod 600 .env
 docker compose build
-docker run --rm -it mcp-simple-auth:0.9.1 python -m mcp_simple_auth.passwords
+docker run --rm -it mcp-simple-auth:0.9.3 python -m mcp_simple_auth.passwords
 ```
 
 Set `AUTH_USERNAME` and `AUTH_PASSWORD_HASH` in `.env` using the generated hash.

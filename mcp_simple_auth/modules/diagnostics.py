@@ -12,6 +12,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field, model_serializer
 
+from . import _admin_diagnostics
 from ..rbac import Rule
 
 from ..audit import Event
@@ -87,6 +88,7 @@ def process_uptime() -> int:
 class DiagnosticsModule:
     id = "diagnostics"
     permissions = {
+        **_admin_diagnostics.PERMISSIONS,
         "get_authorization_info": "diagnostics.authorization.read",
         "get_token_info": "diagnostics.token.read",
         "get_auth_info": "diagnostics.auth.read",
@@ -99,20 +101,21 @@ class DiagnosticsModule:
         self._provider: SimpleOAuthProvider | None = None
         self._active: tuple[str, ...] = ()
 
-    def _bind(self, provider: SimpleOAuthProvider, active: tuple[str, ...]):
+    def _bind(self, provider: SimpleOAuthProvider, active: tuple[str, ...], guard, security, web):
         # A caller may reuse the same module instance across independent apps.
         bound = DiagnosticsModule()
         bound._provider = provider
         bound._active = active
+        bound._admin = (guard, security, web)
         return bound
 
     def register(self, server: MCPServer) -> None:
         if self._provider is None or not self._provider.settings.dev_mode:
             raise ValueError("Diagnostics require create_app and development mode")
-        _register(server, self._provider, self._active)
+        _register(server, self._provider, self._active, *self._admin)
 
 
-def _register(server: MCPServer, provider: SimpleOAuthProvider, active: tuple[str, ...]) -> None:
+def _register(server: MCPServer, provider: SimpleOAuthProvider, active: tuple[str, ...], guard, security, web) -> None:
     annotations = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
     def authenticated(ctx: Context):
@@ -214,3 +217,5 @@ def _register(server: MCPServer, provider: SimpleOAuthProvider, active: tuple[st
             refresh_token_remaining_seconds=max(0, refresh - now) if refresh is not None else None,
             totp_enabled=status == "enabled" if status is not None else None,
         )
+
+    _admin_diagnostics.register(server, annotations, authenticated, provider, active, guard, security, web)

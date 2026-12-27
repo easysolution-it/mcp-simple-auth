@@ -86,11 +86,11 @@ def create_app(auth_settings: SimpleAuthSettings, public_url: str,
         row = provider.db.execute("SELECT status FROM totp WHERE account=?", (subject,)).fetchone()
         return row[0] if row else None
 
-    guard = Policy(mcp, auth, totp_status)
+    guard = Policy(mcp, auth, totp_status, dev_mode=auth_settings.dev_mode)
     try:
         for module in active:
             if isinstance(module, DiagnosticsModule):
-                module = module._bind(provider, active_ids)
+                module = module._bind(provider, active_ids, guard, security, admin_web)
             module.register(mcp)
             guard.capture(module.id, getattr(module, "permissions", {}))
         for callback in (register_tools, configure_mcp):

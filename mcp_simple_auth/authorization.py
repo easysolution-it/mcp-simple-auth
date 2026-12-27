@@ -84,7 +84,7 @@ class Authorization:
         if not PERMISSION.fullmatch(permission):
             return self.deny(req, "missing_permission")
         try:
-            with anyio.fail_after(self.timeout):
+            with anyio.fail_after(self.timeout) as scope:
                 check = self.provider.check
                 if not self.granular or inspect.iscoroutinefunction(check):
                     result = check(req)
@@ -92,6 +92,9 @@ class Authorization:
                     result = await anyio.to_thread.run_sync(check, req, abandon_on_cancel=True)
                 if inspect.isawaitable(result):
                     result = await result
+            # Reject late decisions even if the provider suppressed cancellation.
+            if scope.cancel_called or anyio.current_time() >= scope.deadline:
+                return self.deny(req, "timeout")
             if (type(result) is not Decision or type(result.allowed) is not bool
                     or (result.reason is not None and (type(result.reason) is not str
                         or result.reason not in get_args(Reason) or result.allowed))

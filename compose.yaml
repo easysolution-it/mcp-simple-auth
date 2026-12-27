@@ -1,7 +1,7 @@
 services:
   mcp-simple-auth:
     container_name: mcp-simple-auth
-    image: mcp-simple-auth:0.9.1
+    image: mcp-simple-auth:0.9.3
     build: .
     pull_policy: never
     env_file: .env

@@ -21,25 +21,41 @@ from starlette.routing import Route
 from .admin import AdminLogin, OperatorAdmin, _open, _READ, _PERMISSIONS
 from .audit import Event
 from .audit_ip import AuditIPMiddleware
-from .authorization import configured_authorization
+from .authorization import AuthorizationRequest, configured_authorization
 from .providers import Identity
 from .rbac import EffectivePermissions, Rule
 from .simple_auth_provider import _templates
 from .transport import AuthorityGuard, policy
 
 _SECTIONS = {
-    "Users": {"search_users": "query? limit?", "get_user": "subject", "groups": "limit?",
+    "Users": {"search_users": "query? limit?", "get_user": "subject",
               "create_user": "username password", "update_user": "subject username",
               "enable_user": "subject", "disable_user": "subject", "set_password": "subject password",
               "delete_user": "subject"},
     "TOTP": {f"totp_{op}": "subject" for op in ("status", "enable", "reset", "disable")},
     "OAuth": {"grants": "subject", "revoke": "subject"},
+    "Groups": {"groups": "limit?", "mappings": "provider", "map_group": "provider external group",
+               "unmap_group": "provider external group"},
     "Roles": {"roles": "", "create_role": "name", "rename_role": "name new_name", "delete_role": "name",
-              "assignments": "subject? group?", "assign": "role subject? group?", "unassign": "role subject? group?",
-              "mappings": "provider", "map_group": "provider external group", "unmap_group": "provider external group"},
+              "assignments": "subject? group?", "assign": "role subject? group?", "unassign": "role subject? group?"},
     "Permissions": {"rules": "role? subject? group?", "add_rule": "role? subject? group? rule",
                     "remove_rule": "rule_id", "effective": "subject"},
     "Audit": {"audit": "subject? event? hours? ip? limit?"},
+}
+_TITLES = {
+    "search_users": "Find Users", "get_user": "View User Details", "groups": "List External Groups",
+    "create_user": "Create User", "update_user": "Rename User", "enable_user": "Enable Account",
+    "disable_user": "Disable Account", "set_password": "Replace User Password", "delete_user": "Delete Account",
+    "totp_status": "View TOTP Status", "totp_enable": "Enable TOTP Enrollment",
+    "totp_reset": "Reset TOTP Enrollment", "totp_disable": "Disable TOTP",
+    "grants": "View OAuth Grants", "revoke": "Revoke All User Grants",
+    "roles": "Available Roles", "create_role": "Create Role", "rename_role": "Rename Role",
+    "delete_role": "Delete Role", "assignments": "Current Role Assignments",
+    "assign": "Assign Roles to Users or Groups", "unassign": "Remove Role Assignment",
+    "mappings": "Current Group Mappings", "map_group": "Map External Groups to Local Groups",
+    "unmap_group": "Remove Group Mapping", "rules": "View Direct Permission Rules",
+    "add_rule": "Manage Role and User Permissions", "remove_rule": "Remove Permission Rule",
+    "effective": "View Effective User Permissions", "audit": "Filter Audit Events",
 }
 _FIELDS = {op: fields.split() for section in _SECTIONS.values() for op, fields in section.items()}
 _HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "same-origin",
@@ -99,7 +115,7 @@ def _arguments(action, form, providers):
             args[key] = _rule(form)
             continue
         value = form.get(key)
-        if key in {"subject", "role", "provider", "hours"} and form.get("custom_" + key):
+        if key in {"subject", "role", "provider", "hours", "group", "external"} and form.get("custom_" + key):
             if value:
                 raise FormError("Clear the selection before entering an unlisted value.")
             value = form["custom_" + key]
@@ -177,7 +193,7 @@ class Console:
         csp = (f"default-src 'none'; style-src 'nonce-{nonce}'; img-src data:; "
                "form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
         html = _TEMPLATE.render(session=session, nonce=nonce, providers=self.service.providers.configured,
-                                sections=_SECTIONS, fields=_FIELDS, reads=_READ, **values)
+                                titles=_TITLES, sections=_SECTIONS, fields=_FIELDS, reads=_READ, **values)
         return HTMLResponse(html, status, headers={**_HEADERS, "Content-Security-Policy": csp})
 
     def issue(self, stage="login", subject=None, revision=None, **values):
@@ -235,7 +251,8 @@ class Console:
             self.sessions.pop(key, None)
             return self.issue()
         try:
-            return await self.dispatch(key, session, action, form, post, request.query_params.get("section"))
+            return await self.dispatch(key, session, action, form, post, request.query_params.get("section"),
+                                       request.query_params.get("source"))
         except (ValueError, KeyError, HTTPException):
             return self.issue(status=400, error="Invalid input. Sign in again.")
         except PermissionError:
@@ -244,15 +261,59 @@ class Console:
             self.sessions.pop(key, None)
             return self.issue(status=503, error="Service unavailable. Try again later.")
 
+    async def _preview(self, target, effective):
+        """Describe registered permission gates using the configured SQLite policy."""
+        denies = [Rule(permission=p, effect="deny") for p in effective.denials]
+
+        async def status(permission, **scope):
+            decision = await self.policy.check(identity=target, permission=permission,
+                                               enforce_unconstrained=True, **scope)
+            if decision.reason not in (None, "denied", "constraints"):
+                return "Unknown"
+            if any(rule.covers(permission) for rule in denies):
+                return "Deny"
+            request = AuthorizationRequest(target, permission, **scope)
+            for rule in effective.conditional_rules:
+                if not rule.covers(permission) or rule.visibility_only:
+                    continue
+                if any(scope.get(k) and getattr(rule, k) not in (None, scope[k]) for k in ("module", "feature")):
+                    continue
+                if rule.context or rule.resource_type or rule.resource_id:
+                    return "Conditional"
+                if rule.effect == "deny" and rule.matches(request):
+                    return "Deny"
+            if decision.allowed:
+                return "Allow"
+            return "Conditional" if decision.constraints else "Missing"
+
+        server = await status("mcp.access")
+        rows = []
+        for module, features in self.modules.items():
+            for key, permission in features.items():
+                scope = dict(module=module, feature=key.split(":", 1)[-1])
+                gates = [("Server", "mcp.access", server),
+                         ("Module", module + ".access", await status(module + ".access", **scope)),
+                         ("Feature", permission, await status(permission, **scope) if permission else "Missing")]
+                rows.append((module, key, gates))
+        return rows
+
     async def workspace(self, session, identity, view, section, action="", args=None, result=None,
                         status=200, error=None):
         actions = view["actions"]
         args = args or {}
         section = next((name for name, ops in _SECTIONS.items() if action in ops), section)
         if section not in _SECTIONS or not (actions.keys() & _SECTIONS[section].keys()):
-            section = section if section in ("Configuration", "Modules") else "Dashboard"
+            section = section if section == "Settings" else "Dashboard"
+        providers = self.service.providers.configured
+        source = args.get("auth_provider") or args.get("provider") or view["source"]
+        if args.get("subject"):
+            source = args["subject"].partition(":")[0] if ":" in args["subject"] else "single"
+        source = source if source in providers else providers[0]
+        view["source"] = source
         users, roles = {}, []
-        options = {"event": sorted(get_args(Event)), "provider": self.service.providers.configured,
+        preview, origins = [], []
+        mappings = []
+        options = {"event": sorted(get_args(Event)),
                    "hours": [1, 6, 12, 24, 48, 168, 720]}
         permissions = set(_PERMISSIONS.values()) | {"mcp.access", "*"}
         for name, declared in self.modules.items():
@@ -261,16 +322,45 @@ class Console:
         message = None
         show = action if action in _READ and not error else ""
         if action and not error and not show:
-            message = action.replace("_", " ").title() + " completed."
+            target = " · ".join(str(args[k]) for k in ("subject", "role", "group", "external", "name",
+                                                         "new_name", "username", "rule_id") if k in args)
+            message = f"{_TITLES[action]} completed. {target}"
         try:
             if section in _SECTIONS:
-                for provider in actions.get("search_users", ()):
-                    found = await self.admin.execute(identity, "search_users", auth_provider=provider, query="", limit=100)
+                if section != "Groups" and source in actions.get("search_users", ()):
+                    found = await self.admin.execute(identity, "search_users", auth_provider=source, query="", limit=100)
                     for user in found:
                         users[user.subject] = user.username
+                if section in ("Groups", "Roles", "Permissions") and "mappings" in actions:
+                    mappings = result if show == "mappings" else await self.admin.execute(identity, "mappings", provider=source)
+                    options["group"] = sorted({local for _, local in mappings})
+                if section == "Groups":
+                    external = {name for name, _ in mappings}
+                    if source in actions.get("groups", ()):
+                        external.update(await self.admin.execute(identity, "groups", auth_provider=source, limit=100))
+                    options["external"] = sorted(external)
+                    if not show and "mappings" in actions:
+                        show, result = "mappings", mappings
+                        args["provider"] = source
                 if section in ("Roles", "Permissions") and "roles" in actions:
                     roles = sorted(await self.admin.execute(identity, "roles"))
-            if not action and section == "Users" and "search_users" in actions:
+            if show == "effective" and self.policy.name == "sqlite" and type(result) is EffectivePermissions:
+                target = await self.service.providers.resolve(args["subject"], strict=True)
+                if target is None or target.subject != args["subject"]:
+                    raise PermissionError
+                preview = await self._preview(target, result)
+                if "rules" in actions:
+                    principals = [("subject", target.subject), *(("role", r) for r in result.effective_roles)]
+                    if target.provider == source and source in actions.get("get_user", ()):
+                        visible = await self.admin.execute(identity, "get_user", auth_provider=source,
+                                                           subject=target.subject)
+                        if visible:
+                            groups = set(visible.groups).intersection(target.groups)
+                            principals.extend(("group", g) for g in sorted({g for e, g in mappings if e in groups}))
+                    for kind, name in principals:
+                        rules = await self.admin.execute(identity, "rules", **{kind: name})
+                        origins.extend((kind, name, rule) for rule in rules.values())
+            if not action and section == "Users" and source in actions.get("search_users", ()):
                 show = "search_users"
                 result = [dict(subject=k, username=v) for k, v in users.items()]
             if not action and section == "Audit" and "audit" in actions:
@@ -292,9 +382,10 @@ class Console:
             rows, columns = [], []
         return self.page(session, status, section=section, users=users, roles=roles, options=options,
                          permissions=sorted(permissions), rows=rows, columns=columns, show=show,
-                         filters=args if action in _READ else {}, message=message, error=error, **view)
+                         filters={k: v for k, v in args.items() if k not in ("password", "rule")},
+                         preview=preview, origins=origins, message=message, error=error, **view)
 
-    async def dispatch(self, key, session, action, form, post, section):
+    async def dispatch(self, key, session, action, form, post, section, source):
         if session.stage != "active":
             self.sessions.pop(key, None)
         elif post:
@@ -327,7 +418,7 @@ class Console:
             if code != 200:
                 return self.issue(status=code, error="Verification failed. Sign in again.")
         settings = self.service.settings
-        view = dict(actions=actions, username=identity.username, modules=self.modules,
+        view = dict(source=source, actions=actions, username=identity.username, modules=self.modules,
                     info={"Version": version("mcp-simple-auth"), "Authentication": ", ".join(self.service.providers.configured),
                           "Authorization": self.policy.name, "Mode": "granular" if self.policy.granular else "single",
                           "Session seconds": self.config.session_seconds, "Audit": settings.audit_enabled,
@@ -346,7 +437,7 @@ class Console:
             args = _arguments(action, form, actions[action])
             result = await self.admin.execute(identity, action, confirm=form.get("confirm") == "yes", **args)
         except (ValueError, KeyError, TypeError, sqlite3.IntegrityError, PermissionError) as exc:
-            message = "Check the selected target and field values."
+            message = "Check the target identifier, required fields and provider selection."
             if isinstance(exc, FormError):
                 message = str(exc)
             elif isinstance(exc, PermissionError):
@@ -356,7 +447,7 @@ class Console:
             elif action == "audit":
                 message = "Check the IP address, positive hours and limit (1–100)."
             return await self.workspace(session, identity, view, section, action,
-                                        status=403 if isinstance(exc, PermissionError) else 400, error=message)
+                                        status=403 if isinstance(exc, PermissionError) else 400, error=f"{_TITLES[action]} failed. {message}")
         if action in {"disable_user", "delete_user", "set_password", "update_user",
                       "totp_enable", "totp_reset", "totp_disable"}:
             for k, s in list(self.sessions.items()):
@@ -365,7 +456,9 @@ class Console:
         if key not in self.sessions or self.login.revision(identity.subject) != revision:
             self.sessions.pop(key, None)
             return self.issue(message="Account changed. Sign in again.")
-        if action in _SECTIONS["Roles"] or action in _SECTIONS["Permissions"]:
+        if action == "mappings" and form.get("selected_external"):
+            args["selected_external"] = form["selected_external"]
+        if action in _SECTIONS["Groups"] or action in _SECTIONS["Roles"] or action in _SECTIONS["Permissions"]:
             if action not in _READ:
                 view["actions"] = await self.admin.available(self.service, identity, self.policy)
         return await self.workspace(session, identity, view, section, action, args, result)

@@ -47,7 +47,9 @@ def t01(directory):
         assert "<aside>" in home.text and "Dashboard" in home.text
         for section, markers in {
             "Users": ["<table>", 'select name="auth_provider"', "tester"],
-            "Roles": ["<table>", 'select name="role"', 'select name="provider"', "reader"],
+            "Roles": ["<table>", 'select name="role"', "reader", "Assign Roles to Users or Groups"],
+            "Groups": ['select name="provider"', "Map External Groups to Local Groups"],
+            "Settings": ["Read-only Configuration", "demo.time.read"],
             "OAuth": ['select name="subject"', "Revoke"],
             "TOTP": ['select name="subject"', "Reset"],
             "Audit": ["<table>", 'select name="event"', 'select name="hours"', "Same actor"],

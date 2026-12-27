@@ -7,7 +7,7 @@ from collections.abc import Awaitable
 from dataclasses import dataclass
 from typing import Protocol
 
-from anyio import fail_after, to_thread
+from anyio import current_time, fail_after, to_thread
 
 from pydantic import SecretStr
 
@@ -85,7 +85,10 @@ async def _invoke(timeout: float, method, *args) -> Result:
                 result = await to_thread.run_sync(method, *args, abandon_on_cancel=True)
                 if inspect.isawaitable(result):
                     result = await result
-        if scope.cancel_called or (result is not None and type(result) is not Identity):
+        # A coroutine can finish late without reaching a cancellation checkpoint.
+        if scope.cancel_called or current_time() >= scope.deadline:
+            raise ProviderUnavailable()
+        if result is not None and type(result) is not Identity:
             raise ProviderUnavailable()
         return result
     except IdentityDisabled:

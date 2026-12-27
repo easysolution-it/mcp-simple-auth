@@ -1,6 +1,6 @@
 # Web console
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 ## Optional administration console
 
@@ -88,7 +88,21 @@ Use the sidebar to choose a section. Tables offer actions for the selected
 identity, role, rule or audit entry. Revocation affects all grants for the
 displayed subject. Audit filters combine actor, event, period, IP and limit.
 
-In **Permissions → Add Rule**, choose exactly one role, user or group, select
+### Groups and roles
+
+Dashboard shows service status. Users, TOTP, OAuth, Groups, Roles,
+Permissions and Audit appear according to administrative capabilities.
+Settings lists read-only configuration and supplied module declarations.
+Choose a provider and use **Update users and groups** to reload its choices.
+In **Groups**, map an external name to an existing or new local group.
+Local names are implicit in mappings, assignments and rules. Only mapped
+names for the selected provider are suggested. Other names can be entered
+manually. Use **Roles** to inspect assignments for one user or local group.
+Removing one mapping or assignment leaves other inheritance paths intact.
+
+### Permission gates
+
+In **Permissions → Manage Role and User Permissions**, choose exactly one role, user or group, select
 Allow or Deny and choose a declared module or administrative permission.
 Select Custom for another permission or a wildcard such as `documents.*`.
 Advanced constraints accept module, feature, resource type and ID, discovery
@@ -98,7 +112,25 @@ Use an unlisted identifier for accounts outside the list. When enumeration
 is unavailable, enter a known identifier directly. Lists and row actions
 follow the same operator permissions and provider capabilities as the forms.
 
-The configuration view exposes
-only selected non-sensitive settings. No web configuration editor is included.
+**View Effective User Permissions** shows the provider result. With SQLite,
+the execution preview checks each declared feature using the existing policy.
+Server access (`mcp.access`), module access (`<module>.access`) and the
+feature permission must all pass. For example, allowing `demo.time.read`
+does not grant `demo.access`. A matching explicit deny overrides wildcard
+grants. Missing means no applicable grant. Discovery-only grants cannot
+authorize execution. Conditional indicates that resource or application
+context is needed. Unknown indicates an inconclusive check.
+
+The preview describes declared permission gates only. Runtime checks and
+application-specific requirements still apply. Standalone consoles rely
+on supplied module metadata. Rule sources are limited to permitted
+administrative reads, including user and mapping visibility for group
+sources. External providers without enumeration retain manual selectors
+and only their supported operations.
 
 See [Administration](administration.md) for the provider capability contract and the operator permission checks. See [Security](security.md#audit-ip-addresses-and-reverse-proxies) for proxy trust.
+
+When the diagnostics module is active in development mode, Settings and
+the permission selector include all five [administrative diagnostic
+permissions](api-reference.md#administrative-diagnostics). Review existing
+wildcard grants before enabling access to cross-account information.

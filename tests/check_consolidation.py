@@ -47,7 +47,7 @@ def templates(path):
 
     def protected(response):
         assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
-        assert response.headers["referrer-policy"] == "no-referrer"
+        assert response.headers["referrer-policy"] == "same-origin"
         cookie = response.headers["set-cookie"].lower()
         assert all(v in cookie for v in ("httponly", "samesite=strict", "secure", "path=/base/login"))
 

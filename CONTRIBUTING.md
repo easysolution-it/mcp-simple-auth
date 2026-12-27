@@ -1,10 +1,10 @@
 # Contributing to MCP Simple Auth
 
-Contributions are welcome from authorized collaborators. Repository access and visibility are managed separately from the MIT license.
+This repository is the private development (DEV) repository. Contributions are limited to authorized collaborators; repository access and visibility are managed separately from the MIT license.
 
 ## Workflow
 
-- Base proposed changes on the current main branch and work on a separate branch where practical.
+- Base proposed changes on the current DEV branch and work on a separate branch where practical.
 - Keep changes focused. Describe the problem, intended behavior, affected public contracts and any security or migration implications.
 - Use a pull request or another review arrangement agreed with the maintainer. Do not assume a contribution is accepted or released until it has been reviewed and integrated.
 - Keep documentation aligned with the actual public API in `mcp_simple_auth.api`. Update relevant guides and the [changelog](CHANGELOG.md) when behavior or public contracts change; follow the [versioning policy](README.md#versioning).

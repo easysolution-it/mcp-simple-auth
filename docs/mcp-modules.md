@@ -1,6 +1,6 @@
 # MCP modules
 
-[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.1
+[Documentation index](../README.md#documentation) · MCP Simple Auth 0.9.3
 
 ## MCP modules
 
@@ -129,8 +129,38 @@ malformed decisions deny access. No policy decision is stored in a grant.
   feature and permission columns. Denials use controlled reasons and omit
   arguments, object IDs and responses. Access remains subject to audit scope.
 
+### Session and revocation boundaries
+
+The supported transport is Streamable HTTP through `create_app()`. SDK 2.4.1
+compares the session owner with the authenticated principal (client ID,
+issuer when supplied, and subject). A session ID alone confers no authority.
+The policy binds the verified HTTP identity to the current MCP message and
+invalidates its request handle on exit, including copies inherited by child
+tasks. Extracted identity values are snapshots. Never reuse them as credentials.
+
+A fresh HTTP request verifies the token and resolves the identity again.
+Committed policy changes apply on the next check, including direct calls
+after discovery. A visible template alone cannot authorize a concrete URI.
+The core does not cancel work already admitted or retract responses already
+delivered. Check application-specific objects immediately before use.
+The SDK control messages for initialization, ping, progress, cancellation
+and log level do not invoke application features. The granular dispatch
+policy covers list and execution requests described above. Other transports
+and custom routes do not inherit these guarantees.
+
 ### Lifecycle and trust
 
 Registration is synchronous and takes place during application construction; handlers can be asynchronous. There is no plugin hot-loading or automatic plugin shutdown hook. The embedding application should create resources explicitly, manage their lifespan and pass them to module instances. A module is trusted in-process Python code, not a sandbox. Never treat a registered permission or client-supplied argument as proof of the caller's identity. Use the request context and enforce application-object restrictions before accessing data.
 
 See [Authorization providers](authorization-providers.md) for policy decisions and SQLite RBAC.
+
+### Protocol negotiation
+
+After authentication and the unconstrained `mcp.access` check, the SDK
+2.4.1 handler for `server/discover` advertises versions, capabilities and
+server instructions. Keep instructions suitable for all admitted users.
+Feature lists and execution still use their own permission checks.
+With `DEV_MODE=true`, the `mcp_simple_auth.mcp_policy` INFO message
+`MCP negotiation method=server/discover` identifies this dispatch independently
+of IP attribution. Earlier generic unsupported events cannot identify the
+original request retroactively.
